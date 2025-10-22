@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<title>ONI — Chatbot</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+:root{
+--bg:#0b0f14;
+--panel:rgba(18,22,28,.7);
+--panel-solid:#0f1622;
+--accent:#3b82f6;
+--accent-2:#7c3aed;
+--text:#f8fafc;
+--muted:#94a3b8;
+--muted-2:#cbd5e1;
+--input:#111827;
+--input-2:#1a1f27;
+--glass:rgba(255,255,255,.05);
+--border:rgba(255,255,255,.08);
+--border-2:rgba(255,255,255,.12);
+--ok:#10b981;
+--danger:#ef4444;
+--chip:#1f2937;
+--shadow:rgba(0,0,0,.35);
+--shadow-2:rgba(0,0,0,.5);
+--radius:16px;
+--radius-sm:12px;
+--sidebar-w:280px;
+}
+
+/* Reset */
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+background:var(--bg);
+color:var(--text);
+font-family:"Poppins",system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial;
+display:flex; overflow:hidden; min-width:1100px;
+background-image: radial-gradient(circle at top left, #1e293b 0%, #0b0f14 100%);
+}
+a{color:inherit;text-decoration:none}
+
+
+.sidebar{
+width:var(--sidebar-w);
+background:var(--panel);
+backdrop-filter: blur(15px);
+box-shadow:2px 0 16px var(--shadow);
+display:flex;flex-direction:column;justify-content:space-between;
+padding:24px;border-right:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:13px;height:13px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.brand h1{font-size:18px;font-weight:600}
+.brand small{display:block;color:var(--muted);margin-top:2px;font-weight:500}
+.nav{margin-top:14px}
+.nav a{
+display:flex;align-items:center;gap:10px;
+padding:10px 14px;border-radius:12px;color:var(--muted);
+transition:.2s;
+}
+.nav a:hover,.nav a.active{background:rgba(59,130,246,.15);color:var(--accent)}
+.nav svg{width:16px;height:16px;opacity:.9}
+.footer{font-size:12px;color:var(--muted);opacity:.85;border-top:1px solid var(--border);padding-top:10px}
+
+
+.main{flex:1;display:flex;flex-direction:column;padding:16px}
+.crumb{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.crumb svg{width:14px;height:14px;opacity:.7}
+.card{
+flex:1;display:flex;flex-direction:column;min-height:0;
+background:var(--panel);border:1px solid var(--border);border-radius:16px;
+box-shadow:0 8px 20px var(--shadow);overflow:hidden
+}
+
+
+.chat-window{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.welcome{margin:auto;max-width:760px;text-align:center}
+.avatar-wrap{display:grid;place-items:center;margin-bottom:12px}
+.avatar{
+width:86px;height:86px;border-radius:18px;overflow:hidden;border:1px solid var(--border);
+background:rgba(59,130,246,.12);display:grid;place-items:center;position:relative;
+}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar .placeholder{color:var(--accent);font-size:12px;opacity:.9}
+.avatar-tools{margin-top:10px;display:flex;gap:8px;justify-content:center}
+.btn{background:var(--panel-solid);border:1px solid var(--border);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer}
+.btn:hover{filter:brightness(1.05)}
+.welcome h2{font-size:28px;margin-bottom:8px}
+.welcome p{color:var(--muted);margin-bottom:20px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 auto 8px;max-width:760px}
+.tile{background:var(--panel-solid);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;gap:12px;align-items:flex-start;text-align:left}
+.bubble{width:42px;height:42px;border-radius:10px;background:rgba(59,130,246,.15);display:grid;place-items:center;font-size:22px;color:var(--accent)}
+.tile strong{display:block;margin-bottom:6px}
+.hint{color:var(--muted);font-size:13px}
+.msg{padding:12px 18px;border-radius:16px;line-height:1.55;max-width:72%;box-shadow:0 2px 6px var(--shadow);animation:fade .2s ease}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-radius:16px 16px 4px 16px}
+.msg.bot{align-self:flex-start;background:var(--glass);border:1px solid var(--border-2);backdrop-filter:blur(8px)}
+.msg.sys{align-self:center;opacity:.85;font-size:12px}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.input-bar{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border);background:rgba(18,22,28,.6);backdrop-filter:blur(8px)}
+.input-bar textarea{flex:1;background:var(--input-2);color:#fff;border:none;border-radius:12px;padding:12px 14px;min-height:44px;max-height:200px;resize:none;outline:none}
+.btn-send{width:44px;display:grid;place-items:center;background:var(--accent);border:none;border-radius:12px;cursor:pointer}
+.btn-send svg{width:18px;height:18px;fill:#fff}
+
+
+.kb-wrap{flex:1;display:flex;flex-direction:column}
+.kb-head{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+.kb-title{display:flex;flex-direction:column;gap:2px;flex:1}
+.kb-title-row{display:flex;align-items:center;gap:10px}
+.kb-title-row .i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:rgba(59,130,246,.18);color:var(--accent);font-size:13px}
+.kb-title h2{font-size:22px}
+.kb-sub{color:var(--muted);font-size:13px}
+.kb-tools{display:flex;gap:8px;align-items:center}
+.counter{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--border);background:var(--panel-solid);padding:8px 10px;border-radius:10px}
+.tool-btn{background:var(--panel-solid);border:1px solid var(--border);color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:8px}
+.tool-btn:hover{filter:brightness(1.05)}
+.tool-btn .ico{width:16px;height:16px;opacity:.9}
+.kb-toolbar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.02)}
+.search-wrap{flex:1;position:relative}
+.search-wrap input{width:100%;background:var(--input-2);color:#fff;border:1px solid var(--border);padding:12px 14px 12px 40px;border-radius:10px;outline:none}
+.search-wrap .search-ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;opacity:.7}
+.kb-body{flex:1;overflow:auto;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kb-card{background:var(--panel-solid);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;position:relative}
+.kb-card .title-row{display:flex;align-items:center;gap:8px}
+.kb-card .title{font-weight:600}
+.kb-card .date{font-size:12px;color:var(--muted)}
+.kb-card .content{display:flex;gap:10px;align-items:flex-start}
+.kb-card .content .tick{color:var(--ok);margin-top:2px}
+.kb-card .chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;color:var(--muted-2);background:var(--chip);border:1px solid var(--border);padding:6px 10px;border-radius:999px}
+.kb-card .actions{position:absolute;right:8px;top:8px;display:flex;gap:8px}
+.icon-btn{background:transparent;border:none;cursor:pointer;padding:6px;border-radius:8px}
+.icon-btn:hover{background:rgba(255,255,255,.06)}
+.icon-btn svg{width:16px;height:16px;fill:#cbd5e1}
+.pagination{display:flex;gap:8px;justify-content:center;align-items:center;padding:6px 0 2px 0}
+.dot{width:6px;height:6px;border-radius:999px;background:#2b3442}
+.dot.active{background:#6b7280}
+@media (max-width: 1300px){ .kb-body{grid-template-columns:1fr} }
+
+/* visibility helpers */
+.hidden{display:none}
+</style>
+</head>
+<body>
+<!-- Sidebar -->
+<aside class="sidebar">
+<div>
+<div class="brand">
+<div class="logo" aria-hidden="true"></div>
+<div>
+<h1>ONI</h1>
+<small>Apprentissage Évolutif</small>
+</div>
+</div>
+<nav class="nav" aria-label="Navigation">
+<a href="#" id="nav-chat" class="active">
+<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/></svg>
+Chat
+</a>
+<a href="#" id="nav-kb">
+<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7v3H4a2 2 0 0 0-2 2v6h4v-4h12v4h4v-6a2 2 0 0 0-2-2h-1V9a7 7 0 0 0-7-7Z"/></svg>
+Connaissances
+</a>
+</nav>
+</div>
+<div class="footer">Stockage local du navigateur<br/>Vos données restent privées</div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+<div class="crumb" id="crumb">
+<svg viewBox="0 0 24 24"><path fill="currentColor" d="M10 17l5-5-5-5v10z"/></svg>
+<span>Chat</span>
+</div>
+
+<!-- CHAT VIEW -->
+<section class="card" id="view-chat" role="region" aria-label="Chat">
+<div class="chat-window" id="chat">
+<!-- Welcome block with image upload (no emoji) -->
+<div class="welcome" id="welcome">
+<div class="avatar-wrap">
+<div class="avatar" id="avatar">
+<span class="placeholder">Aucun avatar</span>
+</div>
+<div class="avatar-tools">
+<button class="btn" id="btn-avatar">Choisir une image</button>
+<button class="btn" id="btn-avatar-reset">Réinitialiser</button>
+<input id="file-avatar" type="file" accept="image/*" class="hidden">
+</div>
+</div>
+<h2>Bienvenue dans votre Chatbot IA ✨</h2>
+<p>Je suis un chatbot qui apprend de vos conversations. Plus vous m'enseignez, plus je deviens intelligent !</p>
+<div class="tiles">
+<div class="tile">
+<div class="bubble">💬</div>
+<div>
+<strong>Démarrez une conversation</strong>
+<div class="hint">Posez-moi des questions et je ferai de mon mieux pour répondre</div>
+</div>
+</div>
+<div class="tile">
+<div class="bubble">🧠</div>
+<div>
+<strong>Enseignez-moi</strong>
+<div class="hint">Si je ne connais pas la réponse, vous pouvez me l'apprendre</div>
+</div>
+</div>
+</div>
+<div class="hint" style="margin-top:10px">Essayez : “Bonjour”, “Comment ça va ?”, ou posez votre propre question</div>
+</div>
+</div>
+
+<div class="input-bar">
+<textarea id="input" placeholder="Posez-moi une question… Entrée = envoyer, Shift+Entrée = nouvelle ligne"></textarea>
+<button class="btn-send" id="send" title="Envoyer">
+<svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+</button>
+</div>
+</section>
+
+<!-- KNOWLEDGE VIEW -->
+<section class="card kb-wrap hidden" id="view-kb" role="region" aria-label="Base de Connaissances">
+<div class="kb-head">
+<div class="kb-title">
+<div class="kb-title-row">
+<div class="i">🔷</div>
+<h2>Base de Connaissances</h2>
+</div>
+<div class="kb-sub">Gérez tout ce que le chatbot a appris</div>
+</div>
+<div class="kb-tools">
+<div class="counter">
+<svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M3 13h2v-2H3v2m4 0h14v-2H7v2Z"/></svg>
+<span><span id="total-count">0</span> connaissances</span>
+</div>
+<button class="tool-btn" id="btn-import">
+<svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 20h14v-2H5v2m7-18l5.5 5.5-1.41 1.41L13 7.83V16h-2V7.83L6.91 8.91 5.5 7.5 12 2z"/></svg>
+Importer
+</button>
+<button class="tool-btn" id="btn-export">
+<svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M5 20h14v-2H5v2M12 2l5.5 5.5-1.41 1.41L13 7.83V16h-2V7.83L7.91 8.91 6.5 7.5 12 2z"/></svg>
+Exporter
+</button>
+<button class="tool-btn" id="btn-reset">
+<svg class="ico" viewBox="0 0 24 24"><path fill="currentColor" d="M12,5V1L8,5l4,4V6c3.31,0 6,2.69 6,6c0,1.01 -0.25,1.97 -0.69,2.81l1.46,1.46C19.54,15.03 20,13.57 20,12c0,-4.42 -3.58,-8 -8,-8M6.41,4.86L4.86,6.41C3.46,7.97 3,9.43 3,11c0,4.42 3.58,8 8,8v4l4,-4l-4,-4v3c-3.31,0 -6,-2.69 -6,-6c0,-1.01 0.25,-1.97 0.69,-2.81L6.41,4.86Z"/></svg>
+Réinitialiser
+</button>
+<input id="file" type="file" accept=".json" class="hidden">
+</div>
+</div>
+
+<div class="kb-toolbar">
+<div class="search-wrap">
+<svg class="search-ico" viewBox="0 0 24 24"><path fill="currentColor" d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.58 3.09-1.54 4.23l.27.27h.77l5 5-1.5 1.5-5-5v-.77l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
+<input id="kb-search" placeholder="Rechercher dans les connaissances…" />
+</div>
+</div>
+
+<div class="kb-body" id="kb-grid"></div>
+<div class="pagination" id="kb-dots"></div>
+</section>
+</main>
+
+<script>
+
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>Array.from(document.querySelectorAll(s));
+const nowISO = ()=> new Date().toISOString();
+const esc = (s)=> s.replace(/[&<>"']/g, m=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;" }[m]));
+const norm = (s)=> s.toLowerCase().trim().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/\s+/g," ");
+const uid = ()=> Math.random().toString(36).slice(2,9);
+const saveLS = (k,v)=> localStorage.setItem(k, JSON.stringify(v));
+const loadLS = (k,d)=> { try{ return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+
+// Fuzzy match
+function lev(a,b){
+const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+const dp=new Array(n+1); for(let j=0;j<=n;j++) dp[j]=j;
+for(let i=1;i<=m;i++){
+let prev=dp[0]; dp[0]=i;
+for(let j=1;j<=n;j++){
+const tmp=dp[j];
+dp[j]=Math.min(dp[j]+1, dp[j-1]+1, prev + (a[i-1]===b[j-1]?0:1));
+prev=tmp;
+}
+}
+return dp[n];
+}
+const sim = (a,b)=>{a=norm(a);b=norm(b);const M=Math.max(a.length,b.length)||1;return 1-lev(a,b)/M};
+
+/*********************************************************************************************************
+* STORE (60 connaissances de base)
+*********************************************************************************************************/
+/**
+* item: { id, q, a, tags[], hits, createdAt, updatedAt }
+*/
+const store = loadLS("kbV5", null) || { items: [] };
+function seed(q,a,tags){ return { id:uid(), q, a, tags, hits:0, createdAt:nowISO(), updatedAt:nowISO() }; }
+
+const SEED = [
+// 1..10
+seed("bonjour","Bonjour ! Comment puis-je vous aider aujourd’hui ? 😊",["salutation","bonjour","salut"]),
+seed("salut","Salut ! Ravi de vous voir ici.",["salutation"]),
+seed("bonsoir","Bonsoir ! Besoin d’un coup de main ?",["salutation"]),
+seed("comment ça va","Je vais bien, merci ! Et vous ?",["smalltalk"]),
+seed("qui es-tu","Je suis un chatbot évolutif. J’apprends ce que vous m’enseignez et je calcule dans le chat.",["bot"]),
+seed("aide","Parlez-moi naturellement. Si je ne sais pas, enseignez-moi.\nCalcul: écrivez l’expression (ex: 2*(5+3)^2, sqrt(2), 24% de 360).",["aide"]),
+seed("merci","Avec plaisir 🙏",["politesse"]),
+seed("au revoir","À bientôt 👋",["politesse"]),
+seed("quelle est la date","Nous sommes le {{DATE}}.",["temps"]),
+seed("quelle heure est-il","Il est {{TIME}}.",["temps"]),
+// 11..20
+seed("raconte une blague","Pourquoi les développeurs confondent Halloween et Noël ? Parce que OCT 31 == DEC 25 🎃🎄",["blague"]),
+seed("ou sont stockees les donnees","Dans le stockage local du navigateur (LocalStorage).",["confidentialite"]),
+seed("effacer la conversation","Cliquez sur Réinitialiser dans la base ou supprimez manuellement les messages.",["aide"]),
+seed("quels langages tu parles","Je comprends le français et un peu d’anglais.",["bot"]),
+seed("conseille-moi","Astuce: fais d’abord une version simple, améliore ensuite.",["conseil"]),
+seed("a quoi sert l’onglet connaissances","Voir, rechercher, copier, importer/exporter ou supprimer des éléments appris.",["aide"]),
+seed("comment t’enseigner","Posez votre question. Si je ne sais pas, j’ouvre un mini-formulaire pour enregistrer la réponse.",["aide"]),
+seed("as tu une calculatrice","Oui, intégrée : tapez l’expression dans le chat.",["calc"]),
+seed("pi","La constante π ≈ 3.141592653589793.",["math"]),
+seed("e","La constante e ≈ 2.718281828459045.",["math"]),
+// 21..30
+seed("addition","Écrivez par exemple: 12+7",["math"]),
+seed("soustraction","Écrivez: 20-5",["math"]),
+seed("multiplication","Écrivez: 6*7",["math"]),
+seed("division","Écrivez: 10/4",["math"]),
+seed("puissance","Écrivez: 2^10 ou pow(2,10)",["math"]),
+seed("racine carre","Écrivez: sqrt(2)",["math"]),
+seed("logarithme","Écrivez: ln(10) ou log(10)",["math"]),
+seed("pourcentage","Forme naturelle: 24% de 360",["math"]),
+seed("sinus","sin(pi/6) retourne 0.5",["math"]),
+seed("cosinus","cos(pi/3) retourne 0.5",["math"]),
+// 31..40
+seed("comment creer une connaissance","Allez dans Chat, posez une question inconnue, puis renseignez la réponse.",["aide"]),
+seed("comment importer","Onglet Connaissances → Importer → sélectionnez un fichier JSON valide.",["aide"]),
+seed("comment exporter","Onglet Connaissances → Exporter → un fichier JSON est téléchargé.",["aide"]),
+seed("comment reinitialiser","Onglet Connaissances → Réinitialiser.",["aide"]),
+seed("format json knowledge","{ items: [ { q, a, tags[] } ] }",["format"]),
+seed("cherche","Utilisez la barre de recherche en haut de l’onglet Connaissances.",["aide"]),
+seed("copier une reponse","Sur chaque carte, cliquez sur l’icône copier.",["aide"]),
+seed("supprimer une reponse","Cliquez sur l’icône corbeille d’une carte.",["aide"]),
+seed("editer","Pour l’instant: supprimez puis ré-ajoutez l’élément (édition simple).",["aide"]),
+seed("confidentialite","Tout reste en local, aucune donnée n’est envoyée.",["confidentialite"]),
+// 41..50
+seed("bonjour bot","Bonjour ! Je suis prêt 🤖",["salutation"]),
+seed("quelle est ta version","Version locale sans serveur (front uniquement).",["bot"]),
+seed("as tu internet","Non, je fonctionne hors-ligne dans le navigateur.",["bot"]),
+seed("formats calcul","Chiffres, + - * / ( ) ^ %, sqrt, sin, cos, tan, ln, log, pow, pi, e.",["calc"]),
+seed("erreur calcul","Vérifiez les caractères autorisés et les parenthèses.",["calc"]),
+seed("pile ou face","Je peux lancer une pièce : résultat aléatoire.",["fun"]),
+seed("motivation","Rappelle-toi: régularité > intensité.",["conseil"]),
+seed("productivite","Timeboxing de 25 minutes marche bien.",["conseil"]),
+seed("memo","Écrivez vos idées, même brutes. Vous raffinerez plus tard.",["conseil"]),
+seed("respiration","Faites 4-4-6: inspirez 4s, bloquez 4s, expirez 6s.",["bien-etre"]),
+// 51..60
+seed("traduction","Je ne traduis pas automatiquement ici, mais vous pouvez m’enseigner des paires.",["aide"]),
+seed("emoji","Vous pouvez utiliser des emojis dans vos réponses apprises.",["aide"]),
+seed("multi ligne","Shift+Entrée pour aller à la ligne dans le chat.",["aide"]),
+seed("effacer champ","Le bouton avion envoie et vide le champ.",["aide"]),
+seed("liaison image","Ajoutez un avatar via le bouton “Choisir une image”.",["aide"]),
+seed("bug ui","Si UI figée: rafraîchissez la page (les données persistent).",["aide"]),
+seed("version mobile","Maquette optimisée PC; mobile basique.",["ui"]),
+seed("mode sombre","Thème sombre natif.",["ui"]),
+seed("accessibilite","Libellés ARIA basiques présents.",["ui"]),
+seed("a propos","Créé pour du stockage local et un apprentissage simple.",["bot"])
+];
+
+function ensureSeed(){
+if(store.items.length) return;
+store.items = [...SEED];
+persist();
+}
+function persist(){ saveLS("kbV5", store); }
+ensureSeed();
+
+function addKnowledge(q,a,tags=[]){
+const ex = store.items.find(it=> sim(norm(it.q), norm(q)) > 0.9);
+if(ex){ ex.q=q; ex.a=a; ex.tags=[...new Set([...(ex.tags||[]),...tags])]; ex.updatedAt=nowISO(); }
+else { store.items.unshift({ id:uid(), q, a, tags, hits:0, createdAt:nowISO(), updatedAt:nowISO() }); }
+persist(); renderKB();
+}
+function delKnowledge(id){
+store.items = store.items.filter(it=>it.id!==id);
+persist(); renderKB();
+}
+
+
+const MAP = {
+sqrt:"Math.sqrt", sin:"Math.sin", cos:"Math.cos", tan:"Math.tan",
+asin:"Math.asin", acos:"Math.acos", atan:"Math.atan",
+ln:"Math.log", log:"Math.log10", pow:"Math.pow"
+};
+function sanitizeExpr(raw){
+let e = String(raw).trim();
+e = e.replace(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de|of)\s*(\d+(?:[.,]\d+)?)/gi, "($1/100)*($2)");
+e = e.replace(/,/g,".").replace(/\^/g,"**").replace(/%/g,"/100");
+e = e.replace(/\bpi\b/gi,"Math.PI").replace(/\be\b/g,"Math.E");
+for(const fn in MAP){
+const re = new RegExp(`\\b${fn}\\s*\\(`,"gi");
+e = e.replace(re, MAP[fn]+"(");
+}
+const chars = e.replace(/Math\.[A-Za-z]+/g,"M");
+if(!/^[0-9M+\-*/().\s]+$/.test(chars)) throw new Error("Caractères non autorisés");
+return e;
+}
+const looksLikeMath = s => {
+const t=s.trim();
+return /^calc:\s*/i.test(t) ||
+/[0-9)][\s]*[+\-*/^]|[+\-*/^][\s]*\d|\(|\)|\b(sqrt|sin|cos|tan|asin|acos|atan|ln|log|pow|pi|e)\b/i.test(t) ||
+/\d+\s*%\s*(?:de|of)\s*\d+/i.test(t);
+};
+function compute(raw){
+const expr = sanitizeExpr(raw.replace(/^calc:\s*/i,""));
+
+const v = Function(`"use strict"; return (${expr})`)();
+if(typeof v!=="number" || !isFinite(v)) throw new Error("Expression invalide");
+return v;
+}
+
+
+const chat = $("#chat");
+const input = $("#input");
+const sendBtn = $("#send");
+const crumb = $("#crumb");
+
+function addMsg(html, who="bot"){
+const d=document.createElement("div");
+d.className=`msg ${who}`;
+d.innerHTML = html
+.replace(/`([^`]+)`/g,'<code>$1</code>')
+.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+chat.appendChild(d);
+chat.scrollTop = chat.scrollHeight;
+}
+function start(){ $("#welcome")?.remove(); }
+function withDynamic(a){
+return a.replaceAll("{{DATE}}", new Date().toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"}))
+.replaceAll("{{TIME}}", new Date().toLocaleTimeString("fr-FR"));
+}
+function findAnswer(q){
+const nq = norm(q);
+let exact = store.items.find(it => norm(it.q)===nq);
+if(exact){ exact.hits++; exact.updatedAt=nowISO(); persist(); return withDynamic(exact.a); }
+let best=null;
+for(const it of store.items){
+const s = sim(nq, norm(it.q));
+if(!best || s>best.s) best={it,s};
+}
+if(best && best.s>=0.68){ best.it.hits++; best.it.updatedAt=nowISO(); persist(); return withDynamic(best.it.a); }
+return null;
+}
+function showTeachBar(qPrefill=""){
+const wrap=document.createElement("div");
+wrap.className="msg bot";
+wrap.innerHTML=`
+<div style="display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.2);padding:8px;border-radius:10px">
+<input id="teach-q" placeholder="Question" value="${esc(qPrefill)}" style="flex:1;background:#0f1622;color:#fff;border:none;border-radius:8px;padding:8px 10px" />
+<input id="teach-a" placeholder="Réponse" style="flex:1;background:#0f1622;color:#fff;border:none;border-radius:8px;padding:8px 10px" />
+<input id="teach-tags" placeholder="Tags (virgules)" style="flex:1;background:#0f1622;color:#fff;border:none;border-radius:8px;padding:8px 10px" />
+<button id="teach-save" class="btn">Enregistrer</button>
+</div>`;
+chat.appendChild(wrap);
+$("#teach-a").focus();
+chat.scrollTop = chat.scrollHeight;
+
+$("#teach-save").onclick = ()=>{
+const q=$("#teach-q").value.trim();
+const a=$("#teach-a").value.trim();
+const tags=($("#teach-tags").value||"").split(",").map(t=>t.trim()).filter(Boolean);
+if(!q||!a){ addMsg("Merci de remplir question et réponse.","sys"); return; }
+addKnowledge(q,a,tags);
+addMsg("Parfait, j’ai appris cette réponse ✅","bot");
+wrap.remove();
+};
+}
+function send(){
+const text = input.value;
+if(!text.trim()) return;
+start();
+addMsg(esc(text),"user");
+input.value="";
+
+setTimeout(()=>{
+if(looksLikeMath(text)){
+try{ addMsg(`Résultat: <strong>${compute(text)}</strong>`,"bot"); return; }
+catch{ addMsg("Oups, calcul impossible. Exemple: <code>2*(5+3)^2</code>, <code>sqrt(2)</code>, <code>24% de 360</code>.","bot"); return; }
+}
+const ans = findAnswer(text);
+if(ans){ addMsg(ans,"bot"); return; }
+addMsg("Je ne connais pas encore cette réponse. Peux-tu me l’enseigner ?","bot");
+showTeachBar(text);
+},200);
+}
+sendBtn.onclick = send;
+input.addEventListener("keydown",(e)=>{ if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); send(); } });
+
+const fileAvatar = $("#file-avatar");
+const btnAvatar = $("#btn-avatar");
+const btnAvatarReset = $("#btn-avatar-reset");
+const avatar = $("#avatar");
+
+function renderAvatar(){
+const data = loadLS("botAvatar", null);
+avatar.innerHTML = "";
+if(data){
+const img = new Image();
+img.src = data;
+avatar.appendChild(img);
+}else{
+const span = document.createElement("span");
+span.className="placeholder";
+span.textContent="Aucun avatar";
+avatar.appendChild(span);
+}
+}
+btnAvatar.onclick = ()=> fileAvatar.click();
+fileAvatar.addEventListener("change",(ev)=>{
+const f = ev.target.files[0]; if(!f) return;
+const reader = new FileReader();
+reader.onload = e=>{
+const data = e.target.result;
+saveLS("botAvatar", data);
+renderAvatar();
+};
+reader.readAsDataURL(f);
+ev.target.value="";
+});
+btnAvatarReset.onclick = ()=>{ localStorage.removeItem("botAvatar"); renderAvatar(); };
+renderAvatar();
+
+
+const grid = $("#kb-grid");
+const counter = $("#total-count");
+const kbSearch = $("#kb-search");
+const dots = $("#kb-dots");
+
+function frDate(iso){
+const d = new Date(iso);
+return d.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function renderKB(){
+const query = norm(kbSearch.value||"");
+counter.textContent = String(store.items.length);
+grid.innerHTML = "";
+
+const items = store.items.filter(it=>{
+if(!query) return true;
+const inText = norm(it.q).includes(query) || norm(it.a).includes(query);
+const inTag = (it.tags||[]).some(t=>norm(String(t)).includes(query));
+return inText || inTag;
+}).sort((a,b)=> new Date(b.updatedAt) - new Date(a.updatedAt));
+
+items.forEach(it=>{
+const card = document.createElement("div");
+card.className="kb-card";
+const tagsHTML = (it.tags||[]).slice(0,8).map(t=>`<span class="chip">${esc(String(t))}</span>`).join(" ");
+card.innerHTML = `
+<div class="actions">
+<button class="icon-btn btn-copy" title="Copier"><svg viewBox="0 0 24 24"><path d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></svg></button>
+<button class="icon-btn btn-del" title="Supprimer"><svg viewBox="0 0 24 24"><path d="M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6Z"/></svg></button>
+</div>
+<div class="title-row"><div class="title">${esc(it.q)}</div></div>
+<div class="date">Appris le ${frDate(it.createdAt)}</div>
+<div class="content"><div class="tick">✅</div><div class="text" style="white-space:pre-wrap">${esc(it.a)}</div></div>
+<div class="chips">${tagsHTML}</div>
+`;
+card.querySelector(".btn-copy").onclick = ()=> navigator.clipboard.writeText(it.a).then(()=>toast("Réponse copiée !")).catch(()=>toast("Impossible de copier."));
+card.querySelector(".btn-del").onclick = ()=>{ if(confirm("Supprimer cette connaissance ?")) delKnowledge(it.id); };
+grid.appendChild(card);
+});
+
+dots.innerHTML = "";
+const pages = Math.max(1, Math.ceil(items.length/6));
+for(let i=0;i<Math.min(6,pages);i++){
+const d = document.createElement("div");
+d.className = "dot" + (i===0?" active":"");
+dots.appendChild(d);
+}
+}
+kbSearch.addEventListener("input", renderKB);
+
+// Import/Export/Reset
+const file = $("#file");
+$("#btn-import").onclick = ()=> file.click();
+file.addEventListener("change",(ev)=>{
+const f = ev.target.files[0]; if(!f) return;
+const reader = new FileReader();
+reader.onload = e=>{
+try{
+const imp = JSON.parse(e.target.result);
+if(!imp || !Array.isArray(imp.items)) throw new Error();
+imp.items.forEach(x=>{
+const q = String(x.q||"").slice(0,1000);
+const a = String(x.a||"").slice(0,8000);
+const tags = Array.isArray(x.tags)? x.tags.map(t=>String(t).slice(0,40)).slice(0,20):[];
+const ex = store.items.find(it=> sim(norm(it.q), norm(q))>0.9 );
+if(ex){ ex.a=a; ex.tags=[...new Set([...(ex.tags||[]),...tags])]; ex.updatedAt=nowISO(); }
+else { store.items.unshift({ id:x.id||uid(), q, a, tags, hits:Number.isFinite(x.hits)?x.hits:0, createdAt:x.createdAt||nowISO(), updatedAt:nowISO() }); }
+});
+persist(); renderKB(); toast("Importation réussie !");
+}catch{ toast("Fichier invalide."); }
+};
+reader.readAsText(f); ev.target.value="";
+});
+$("#btn-export").onclick = ()=>{
+const data = { exportedAt: nowISO(), items: store.items };
+const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "connaissances.json"; a.click();
+};
+$("#btn-reset").onclick = ()=>{
+if(!confirm("Réinitialiser la base de connaissances ?")) return;
+store.items = [];
+ensureSeed(); persist(); renderKB(); toast("Réinitialisé.");
+};
+
+
+const navChat = $("#nav-chat");
+const navKB = $("#nav-kb");
+const viewChat = $("#view-chat");
+const viewKB = $("#view-kb");
+
+function showChat(){
+navChat.classList.add("active"); navKB.classList.remove("active");
+viewChat.classList.remove("hidden"); viewKB.classList.add("hidden");
+crumb.querySelector("span").textContent = "Chat";
+}
+function showKB(){
+navKB.classList.add("active"); navChat.classList.remove("active");
+viewKB.classList.remove("hidden"); viewChat.classList.add("hidden");
+crumb.querySelector("span").textContent = "Connaissances";
+renderKB();
+}
+navChat.addEventListener("click",(e)=>{e.preventDefault();showChat();});
+navKB.addEventListener("click",(e)=>{e.preventDefault();showKB();});
+
+
+addMsg('Astuce : je calcule aussi dans le fil. Exemples — <code>2*(5+3)^2</code>, <code>sqrt(2)</code>, <code>24% de 360</code>, ou commence par <code>calc:</code>.','sys');
+
+function toast(text){
+const t = document.createElement("div");
+t.textContent = text;
+t.style.position="fixed"; t.style.right="20px"; t.style.bottom="20px";
+t.style.background="rgba(17,24,39,.95)"; t.style.color="#fff"; t.style.border="1px solid rgba(255,255,255,.15)";
+t.style.padding="10px 14px"; t.style.borderRadius="10px"; t.style.boxShadow="0 8px 20px var(--shadow-2)";
+document.body.appendChild(t);
+setTimeout(()=>{ t.remove(); }, 1500);
+}
+
+</script>
+</body>
+</html>
